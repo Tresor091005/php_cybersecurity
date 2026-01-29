@@ -2,21 +2,23 @@
 // Fichier: traitement_dashboard.php
 // Description: Gère les actions du dashboard (mise à jour de statut, suppression de commande).
 
-require 'header.php'; // Inclut session_start()
-require 'db.php';
+require_once __DIR__ . '/../bootstrap.php';
 
-// --- Sécurité : vérifier le rôle de l'utilisateur ---
-$userRole = $_SESSION['user_role'] ?? null;
-if ($userRole !== 'admin' && $userRole !== 'manager') {
-    // Si l'utilisateur n'est pas un admin ou un manager, on le renvoie.
-    header('Location: connexion.php');
+// --- Récupération de l'utilisateur et sécurité ---
+$_current_user = null;
+if (isset($_SESSION['user_id'])) {
+    $_current_user = find_user_by_id($_SESSION['user_id']);
+}
+
+if (!$_current_user || !in_array($_current_user['role'], ['admin', 'manager'])) {
+    header('Location: ../connexion.php');
     exit();
 }
-$isAdmin = ($userRole === 'admin');
+$isAdmin = ($_current_user['role'] === 'admin');
 
 // On s'assure que la requête est de type POST
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header('Location: dashboard.php');
+    header('Location: ../dashboard.php');
     exit();
 }
 
@@ -25,15 +27,11 @@ if (isset($_POST['update_statut'], $_POST['commande_id'], $_POST['statut'])) {
     $commandeId = filter_var($_POST['commande_id'], FILTER_VALIDATE_INT);
     $statut = trim($_POST['statut']);
     
-    // Liste blanche des statuts autorisés
-    $allowedStatus = ['En attente', 'En cours', 'Livrée', 'Annulée'];
-
-    if ($commandeId && in_array($statut, $allowedStatus)) {
+    // On valide que le statut envoyé fait bien partie de la liste autorisée
+    if ($commandeId && in_array($statut, COMMANDE_STATUSES)) {
         try {
-            $stmt = $pdo->prepare("UPDATE commandes SET statut = ? WHERE id = ?");
-            $stmt->execute([$statut, $commandeId]);
+            update_commande_status($commandeId, $statut);
         } catch (PDOException $e) {
-            // Gérer l'erreur, par exemple logger et afficher un message
             die("Erreur lors de la mise à jour du statut : " . $e->getMessage());
         }
     }
@@ -45,8 +43,7 @@ if ($isAdmin && isset($_POST['delete_commande'], $_POST['commande_id_delete'])) 
 
     if ($commandeIdToDelete) {
         try {
-            $stmt = $pdo->prepare("DELETE FROM commandes WHERE id = ?");
-            $stmt->execute([$commandeIdToDelete]);
+            delete_commande($commandeIdToDelete);
         } catch (PDOException $e) {
             die("Erreur lors de la suppression de la commande : " . $e->getMessage());
         }
@@ -54,7 +51,7 @@ if ($isAdmin && isset($_POST['delete_commande'], $_POST['commande_id_delete'])) 
 }
 
 // --- Rediriger vers le dashboard pour voir les changements ---
-header('Location: dashboard.php');
+header('Location: ../dashboard.php');
 exit();
 
 ?>

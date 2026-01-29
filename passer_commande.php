@@ -2,7 +2,10 @@
 // Fichier: passer_commande.php
 // Description: Formulaire public pour passer une commande.
 
-require 'header.php';
+require 'includes/header.php';
+
+// Récupérer l'utilisateur connecté s'il existe (via $_current_user de header.php)
+$user = $_current_user;
 ?>
 
 <div class="bg-white p-8 rounded-lg shadow-lg max-w-2xl mx-auto">
@@ -22,41 +25,44 @@ require 'header.php';
         </div>
     <?php endif; ?>
 
-    <form action="traitement_commande.php" method="POST">
-        <input type="hidden" name="csrf_token" value="<?php echo $csrf_token; ?>">
+    <form action="traitements/traitement_commande.php" method="POST">
+        <input type="hidden" name="csrf_token" value="<?php echo $_csrf_token; ?>">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <!-- Prénom -->
             <div>
                 <label for="prenom" class="block text-sm font-medium text-gray-700">Prénom</label>
-                <input type="text" name="prenom" id="prenom" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                <input type="text" name="prenom" id="prenom" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" value="<?php echo $user ? htmlspecialchars($user['prenom']) : ''; ?>">
             </div>
 
             <!-- Nom -->
             <div>
                 <label for="nom" class="block text-sm font-medium text-gray-700">Nom</label>
-                <input type="text" name="nom" id="nom" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                <input type="text" name="nom" id="nom" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" value="<?php echo $user ? htmlspecialchars($user['nom']) : ''; ?>">
             </div>
 
             <!-- Email -->
             <div class="md:col-span-2">
                 <label for="email" class="block text-sm font-medium text-gray-700">Email</label>
-                <input type="email" name="email" id="email" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                <input type="email" name="email" id="email" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" value="<?php echo $user ? htmlspecialchars($user['email']) : ''; ?>">
             </div>
             
             <!-- Sexe -->
             <div>
                 <label class="block text-sm font-medium text-gray-700">Sexe</label>
                 <div class="mt-2 flex space-x-4">
-                    <label><input type="radio" name="sexe" value="homme" required class="mr-1">Homme</label>
-                    <label><input type="radio" name="sexe" value="femme" class="mr-1">Femme</label>
-                    <label><input type="radio" name="sexe" value="autre" class="mr-1">Autre</label>
+                    <?php foreach (USER_SEXES as $sexeValue): ?>
+                        <label class="inline-flex items-center">
+                            <input type="radio" name="sexe" value="<?php echo htmlspecialchars($sexeValue); ?>" required class="mr-1" <?php echo ($user && $user['sexe'] === $sexeValue) ? 'checked' : ''; ?>>
+                            <span><?php echo htmlspecialchars(ucfirst($sexeValue)); ?></span>
+                        </label>
+                    <?php endforeach; ?>
                 </div>
             </div>
             
             <!-- Age -->
             <div>
                 <label for="age" class="block text-sm font-medium text-gray-700">Âge</label>
-                <input type="number" name="age" id="age" min="1" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                <input type="number" name="age" id="age" min="1" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" value="<?php echo $user ? htmlspecialchars($user['age']) : ''; ?>">
             </div>
 
             <!-- Marque Machine -->
@@ -93,5 +99,5 @@ require 'header.php';
 </div>
 
 <?php
-require 'footer.php';
+require 'includes/footer.php';
 ?>

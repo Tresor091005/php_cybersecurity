@@ -2,7 +2,7 @@
 // Fichier: index.php
 // Description: Formulaire public pour passer une commande.
 
-require 'header.php';
+require 'includes/header.php';
 ?>
 
 <div class="bg-white p-8 rounded-lg shadow-lg max-w-2xl mx-auto text-center">
@@ -14,6 +14,6 @@ require 'header.php';
 </div>
 
 <?php
-require 'footer.php';
+require 'includes/footer.php';
 ?>
 

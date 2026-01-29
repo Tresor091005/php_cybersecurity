@@ -2,7 +2,17 @@
 // Fichier: connexion.php
 // Description: Page de connexion où l'utilisateur entre son email.
 
-require 'header.php';
+require 'includes/header.php';
+
+// --- Si l'utilisateur est déjà connecté, on le redirige ---
+if ($_is_logged_in) {
+    if (in_array($_current_user['role'], ['admin', 'manager'])) {
+        header('Location: dashboard.php');
+    } else {
+        header('Location: commandes.php');
+    }
+    exit();
+}
 ?>
 
 <div class="bg-white p-8 rounded-lg shadow-lg max-w-sm mx-auto">
@@ -15,8 +25,8 @@ require 'header.php';
         </div>
     <?php endif; ?>
 
-    <form action="traitement_connexion.php" method="POST">
-        <input type="hidden" name="csrf_token" value="<?php echo $csrf_token; ?>">
+    <form action="traitements/traitement_connexion.php" method="POST">
+        <input type="hidden" name="csrf_token" value="<?php echo $_csrf_token; ?>">
         <div class="mb-4">
             <label for="email" class="block text-sm font-medium text-gray-700">Votre adresse email</label>
             <input type="email" name="email" id="email" required
@@ -34,5 +44,5 @@ require 'header.php';
 </div>
 
 <?php
-require 'footer.php';
+require 'includes/footer.php';
 ?>

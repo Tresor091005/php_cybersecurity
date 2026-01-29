@@ -2,27 +2,21 @@
 // Fichier: dashboard.php
 // Description: Tableau de bord pour les managers et admins pour voir et gérer toutes les commandes.
 
-require 'header.php'; // Inclut session_start()
-require 'db.php';
+require 'includes/header.php'; // Gère la session, l'utilisateur et les inclusions DB
 
-// --- Sécurité : vérifier le rôle de l'utilisateur ---
-$userRole = $_SESSION['user_role'] ?? null;
-if ($userRole !== 'admin' && $userRole !== 'manager') {
+// --- Sécurité : vérifier si l'utilisateur est connecté et a le bon rôle ---
+// $_is_logged_in et $_current_user sont définis dans header.php
+if (!$_is_logged_in || !in_array($_current_user['role'], ['admin', 'manager'])) {
     header('Location: connexion.php');
     exit();
 }
-$isAdmin = ($userRole === 'admin');
+
+$isAdmin = ($_current_user['role'] === 'admin');
 
 // --- Récupérer toutes les commandes avec les infos de l'utilisateur associé ---
-$stmt = $pdo->query(
-   "SELECT c.*, u.prenom, u.nom, u.email 
-    FROM commandes c
-    JOIN utilisateurs u ON c.utilisateur_id = u.id
-    ORDER BY c.created_at DESC"
-);
-$commandes = $stmt->fetchAll();
+// $_pdo est inclus via header.php -> bootstrap.php -> db.php
+$commandes = find_all_commandes_with_details();
 
-$statuts = ['En attente', 'En cours', 'Livrée', 'Annulée'];
 ?>
 
 <h1 class="text-3xl font-bold mb-6">Tableau de bord</h1>
@@ -54,11 +48,11 @@ $statuts = ['En attente', 'En cours', 'Livrée', 'Annulée'];
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500"><?php echo htmlspecialchars(date('d/m/Y', strtotime($commande['date_livraison']))); ?></td>
                         <td class="px-6 py-4 whitespace-nowrap">
                             <!-- Formulaire pour changer le statut -->
-                            <form action="traitement_dashboard.php" method="POST" class="flex items-center space-x-2">
-                                <input type="hidden" name="csrf_token" value="<?php echo $csrf_token; ?>">
+                            <form action="traitements/traitement_dashboard.php" method="POST" class="flex items-center space-x-2">
+                                <input type="hidden" name="csrf_token" value="<?php echo $_csrf_token; ?>">
                                 <input type="hidden" name="commande_id" value="<?php echo htmlspecialchars($commande['id']); ?>">
-                                <select name="statut" class="text-sm rounded border-gray-300">
-                                    <?php foreach ($statuts as $statut): ?>
+                                <select name="statut" class="text-sm rounded border-gray-300 py-1.5 px-2.5 text-gray-700 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                    <?php foreach (COMMANDE_STATUSES as $statut): ?>
                                         <option value="<?php echo htmlspecialchars($statut); ?>" <?php echo ($commande['statut'] === $statut) ? 'selected' : ''; ?>>
                                             <?php echo htmlspecialchars($statut); ?>
                                         </option>
@@ -70,8 +64,8 @@ $statuts = ['En attente', 'En cours', 'Livrée', 'Annulée'];
                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                             <?php if ($isAdmin): ?>
                                 <!-- Formulaire pour supprimer (uniquement pour l'admin) -->
-                                <form action="traitement_dashboard.php" method="POST" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette commande ? Cette action est irréversible.');">
-                                    <input type="hidden" name="csrf_token" value="<?php echo $csrf_token; ?>">
+                                <form action="traitements/traitement_dashboard.php" method="POST" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette commande ? Cette action est irréversible.');">
+                                    <input type="hidden" name="csrf_token" value="<?php echo $_csrf_token; ?>">
                                     <input type="hidden" name="commande_id_delete" value="<?php echo htmlspecialchars($commande['id']); ?>">
                                     <button type="submit" name="delete_commande" class="text-red-600 hover:text-red-900">Supprimer</button>
                                 </form>
@@ -85,5 +79,5 @@ $statuts = ['En attente', 'En cours', 'Livrée', 'Annulée'];
 </div>
 
 <?php
-require 'footer.php';
+require 'includes/footer.php';
 ?>

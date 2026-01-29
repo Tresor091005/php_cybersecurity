@@ -2,26 +2,22 @@
 // Fichier: commandes.php
 // Description: Affiche la liste des commandes pour le client connecté.
 
-require 'header.php'; // Inclut session_start()
-require 'db.php';
+require 'includes/header.php'; // Gère la session, l'utilisateur et les inclusions DB
 
-// --- Sécurité : vérifier si l'utilisateur est connecté ---
-if (!isset($_SESSION['user_id'])) {
+// --- Sécurité : vérifier si l'utilisateur est connecté et est un client ---
+// $_is_logged_in et $_current_user sont définis dans header.php
+if (!$_is_logged_in) {
     header('Location: connexion.php');
     exit();
 }
 
-$userId = $_SESSION['user_id'];
-$userPrenom = $_SESSION['user_prenom'];
-
 // --- Récupérer les commandes de l'utilisateur connecté ---
-$stmt = $pdo->prepare("SELECT * FROM commandes WHERE utilisateur_id = ? ORDER BY created_at DESC");
-$stmt->execute([$userId]);
-$commandes = $stmt->fetchAll();
+// $_pdo est inclus via header.php -> bootstrap.php -> db.php
+$commandes = find_commandes_for_user($_current_user['id']);
 
 ?>
 
-<h1 class="text-3xl font-bold mb-6">Bonjour <?php echo htmlspecialchars($userPrenom); ?>, voici vos commandes</h1>
+<h1 class="text-3xl font-bold mb-6">Bonjour <?php echo htmlspecialchars($_current_user['prenom']); ?>, voici vos commandes</h1>
 
 <div class="bg-white p-8 rounded-lg shadow-lg">
     <?php if (empty($commandes)): ?>
@@ -37,13 +33,9 @@ $commandes = $stmt->fetchAll();
                         </div>
                         <span class="text-sm font-semibold py-1 px-3 rounded-full 
                             <?php
-                                switch ($commande['statut']) {
-                                    case 'En attente': echo 'bg-yellow-200 text-yellow-800'; break;
-                                    case 'En cours': echo 'bg-blue-200 text-blue-800'; break;
-                                    case 'Livrée': echo 'bg-green-200 text-green-800'; break;
-                                    case 'Annulée': echo 'bg-red-200 text-red-800'; break;
-                                    default: echo 'bg-gray-200 text-gray-800';
-                                }
+                                // COMMANDE_STATUS_STYLES est défini dans config.php, inclus via header.php
+                                $statusStyle = COMMANDE_STATUS_STYLES[$commande['statut']] ?? COMMANDE_STATUS_STYLES['default'];
+                                echo $statusStyle;
                             ?>">
                             <?php echo htmlspecialchars($commande['statut']); ?>
                         </span>
@@ -63,5 +55,5 @@ $commandes = $stmt->fetchAll();
 </div>
 
 <?php
-require 'footer.php';
+require 'includes/footer.php';
 ?>
